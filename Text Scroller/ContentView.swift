@@ -9,6 +9,25 @@ import SwiftUI
 import AppKit
 import Combine
 
+// MARK: - Visual Effect Blur for macOS
+struct VisualEffectBlur: NSViewRepresentable {
+    var material: NSVisualEffectView.Material = .sidebar
+    var blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = material
+        view.blendingMode = blendingMode
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.material = material
+        nsView.state = .active
+    }
+}
+
 /// Main view that shows an endlessly scrolling line of text.
 /// A detachable Settings sheet lets you adjust appearance and behaviour in‑app.
 struct ContentView: View {
@@ -35,10 +54,14 @@ struct ContentView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                // Background
+                // Frosted glass blur of whatever is behind the window
+                VisualEffectBlur()
+                    .ignoresSafeArea()
+                    .opacity(blurRadius / 30)  // map blur slider (0-30) to opacity (0-1)
+                
+                // Solid color overlay
                 backgroundColor
                     .opacity(backgroundOpacity)
-                    .blur(radius: blurRadius)
                     .ignoresSafeArea()
                 
                 // Scrolling text
@@ -126,6 +149,9 @@ struct ContentView: View {
             if let window = NSApp.keyWindow {
                 window.isOpaque = false
                 window.backgroundColor = .clear
+                window.titlebarAppearsTransparent = true
+                window.titleVisibility = .hidden
+                window.styleMask.insert(.fullSizeContentView)
             }
         }
     }
@@ -180,7 +206,9 @@ struct FontFamilyPicker: View {
     var body: some View {
         Picker("Font", selection: $selectedFontName) {
             ForEach(families, id: \.self) { family in
-                Text(family).tag(family)
+                Text(family)
+                    .font(.custom(family, size: 14))   // display using the font itself
+                    .tag(family)
             }
         }
         .pickerStyle(.menu)        // menu style works across macOS; change if you prefer
